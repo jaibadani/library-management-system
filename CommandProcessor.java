@@ -28,7 +28,12 @@ public class CommandProcessor {
                 System.out.println("OK due on day " + loan.getDueDay());
             } else if (command.equals("RETURN")) {
                 int fine = libraryService.returnItem(fields[1]);
-                System.out.println("OK fine " + fine);
+                Loan issuedLoan = libraryService.getLoan(fields[1]);
+                if (issuedLoan == null) {
+                    System.out.println("OK fine " + fine);
+                } else {
+                    System.out.println("OK fine " + fine + ", issued to " + issuedLoan.getBorrower().getCode() + " due on day " + issuedLoan.getDueDay());
+                }
             } else if (command.equals("ADVANCE")) {
                 libraryService.advanceDays(Integer.parseInt(fields[1]));
                 System.out.println("OK today is day " + libraryService.getCurrentDay());
@@ -40,7 +45,9 @@ public class CommandProcessor {
                 printOverdue();
             } else if (command.equals("INVENTORY")) {
                 printInventory();
-            
+            } else if (command.equals("RESERVE")) {
+                libraryService.reserveItem(fields[1], fields[2]);
+                System.out.println("OK reserved");
             }
         } catch (LibraryException exception) {
             System.out.println("ERROR " + exception.getMessage());

@@ -1,13 +1,17 @@
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 
 public class Library {
     private final Map<String, LibraryItem> itemCatalog = new HashMap<>();
     private final Map<String, Member> memberRegistry = new HashMap<>();
     private final Map<String, Loan> activeLoans = new HashMap<>();
+    private final Map<String, Queue<String>> reservationQueues = new HashMap<>();
     private int currentDay = 0;
 
     public void addItem(LibraryItem item) {
@@ -43,6 +47,7 @@ public class Library {
             throw new ItemNotOnLoanException(itemId);
         }
         int fine = loan.calculateFine(currentDay);
+        issueNextReservation(itemId);
         return fine;
     }
 
@@ -88,6 +93,30 @@ public class Library {
         return items;
     }
 
+    public void reserveItem(String memberId, String itemId) throws LibraryException {
+        Member member = getMember(memberId);
+        LibraryItem item = getItem(itemId);
+        if (!(item instanceof Borrowable)) {
+            throw new ReservationNotAllowedException(itemId + " cannot be borrowed");
+        }
+        if (!activeLoans.containsKey(itemId)) {
+            throw new ReservationNotAllowedException(itemId + " is available");
+        }
+        Loan loan = activeLoans.get(itemId);
+        if (loan.getBorrower().getCode().equals(member.getCode())) {
+            throw new ReservationNotAllowedException(memberId + " already has " + itemId);
+        }
+        Queue<String> queue = reservationQueues.computeIfAbsent(itemId, key -> new LinkedList<>());
+        if (queue.contains(memberId)) {
+            throw new ReservationNotAllowedException(memberId + " already reserved " + itemId);
+        }
+        queue.add(memberId);
+    }
+
+    public boolean isBorrowable(LibraryItem item) {
+        return item instanceof Borrowable;
+    }
+
     public int getCurrentDay() {
         return currentDay;
     }
@@ -112,4 +141,28 @@ public class Library {
         return activeLoans.get(itemId);
     }
 
+    private void issueNextReservation(String itemId) {
+        Queue<String> queue = reservationQueues.get(itemId);
+        if (queue == null) {
+            return;
+        }
+        String selectedMemberId = null;
+        for (String memberId : queue) {
+            Member member = memberRegistry.get(memberId);
+            if (member != null && member.hasCapacity(getMemberLoans(memberId).size())) {
+                selectedMemberId = memberId;
+                break;
+            }
+        }
+        if (selectedMemberId != null) {
+            Member member = memberRegistry.get(selectedMemberId);
+            queue.remove(selectedMemberId);
+            LibraryItem item = itemCatalog.get(itemId);
+            Loan loan = new Loan((Borrowable) item, member, currentDay, currentDay + member.getLoanDuration());
+            activeLoans.put(itemId, loan);
+        }
+        if (queue.isEmpty()) {
+            reservationQueues.remove(itemId);
+        }
+    }
 }
