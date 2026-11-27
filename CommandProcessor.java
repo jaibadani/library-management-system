@@ -26,8 +26,12 @@ public class CommandProcessor {
             } else if (command.equals("BORROW")) {
                 Loan loan = libraryService.borrow(fields[1], fields[2]);
                 System.out.println("OK due on day " + loan.getDueDay());
-            
-            
+            } else if (command.equals("RETURN")) {
+                int fine = libraryService.returnItem(fields[1]);
+                System.out.println("OK fine " + fine);
+            } else if (command.equals("ADVANCE")) {
+                libraryService.advanceDays(Integer.parseInt(fields[1]));
+                System.out.println("OK today is day " + libraryService.getCurrentDay());
             
             
             

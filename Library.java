@@ -36,6 +36,20 @@ public class Library {
         return loan;
     }
 
+    public int returnItem(String itemId) throws LibraryException {
+        getItem(itemId);
+        Loan loan = activeLoans.remove(itemId);
+        if (loan == null) {
+            throw new ItemNotOnLoanException(itemId);
+        }
+        int fine = loan.calculateFine(currentDay);
+        return fine;
+    }
+
+    public void advanceDays(int days) {
+        currentDay += days;
+    }
+
     public List<Loan> getMemberLoans(String memberId) {
         List<Loan> loans = new ArrayList<>();
         for (Loan loan : activeLoans.values()) {
@@ -50,6 +64,10 @@ public class Library {
         List<LibraryItem> items = new ArrayList<>(itemCatalog.values());
         items.sort(Comparator.comparing(LibraryItem::getCode));
         return items;
+    }
+
+    public int getCurrentDay() {
+        return currentDay;
     }
 
     public LibraryItem getItem(String itemId) throws ItemNotFoundException {
