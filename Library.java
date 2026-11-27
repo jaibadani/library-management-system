@@ -50,10 +50,32 @@ public class Library {
         currentDay += days;
     }
 
+    public List<LibraryItem> searchTitles(String text) {
+        String query = text.toLowerCase();
+        List<LibraryItem> items = new ArrayList<>();
+        for (LibraryItem item : itemCatalog.values()) {
+            if (item.getName().toLowerCase().contains(query)) {
+                items.add(item);
+            }
+        }
+        items.sort(Comparator.comparing(LibraryItem::getName).thenComparing(LibraryItem::getCode));
+        return items;
+    }
+
     public List<Loan> getMemberLoans(String memberId) {
         List<Loan> loans = new ArrayList<>();
         for (Loan loan : activeLoans.values()) {
             if (loan.getBorrower().getCode().equals(memberId)) {
+                loans.add(loan);
+            }
+        }
+        return loans;
+    }
+
+    public List<Loan> findOverdueLoans() {
+        List<Loan> loans = new ArrayList<>();
+        for (Loan loan : activeLoans.values()) {
+            if (loan.isOverdue(currentDay)) {
                 loans.add(loan);
             }
         }

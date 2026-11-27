@@ -32,9 +32,12 @@ public class CommandProcessor {
             } else if (command.equals("ADVANCE")) {
                 libraryService.advanceDays(Integer.parseInt(fields[1]));
                 System.out.println("OK today is day " + libraryService.getCurrentDay());
-            
-            
-            
+            } else if (command.equals("SEARCH")) {
+                printSearch(fields[1]);
+            } else if (command.equals("LOANS")) {
+                printLoans(fields[1]);
+            } else if (command.equals("OVERDUE")) {
+                printOverdue();
             } else if (command.equals("INVENTORY")) {
                 printInventory();
             
@@ -58,6 +61,47 @@ public class CommandProcessor {
             return new Staff(code, name);
         }
         return new Faculty(code, name);
+    }
+
+    private void printSearch(String text) {
+        printItems(libraryService.searchTitles(text));
+    }
+
+    private void printLoans(String memberId) throws MemberNotFoundException {
+        libraryService.getMember(memberId);
+        List<Loan> loans = libraryService.getMemberLoans(memberId);
+        loans.sort((first, second) -> {
+            int dueComparison = Integer.compare(first.getDueDay(), second.getDueDay());
+            if (dueComparison != 0) {
+                return dueComparison;
+            }
+            return itemOf(first).getCode().compareTo(itemOf(second).getCode());
+        });
+        for (Loan loan : loans) {
+            LibraryItem item = itemOf(loan);
+            System.out.println(item.getCode() + "|" + item.getName() + "|" + loan.getDueDay());
+        }
+        if (loans.isEmpty()) {
+            System.out.println("NONE");
+        }
+    }
+
+    private void printOverdue() {
+        List<Loan> loans = libraryService.findOverdueLoans();
+        loans.sort((first, second) -> {
+            int lateComparison = Integer.compare(second.getDaysLate(libraryService.getCurrentDay()), first.getDaysLate(libraryService.getCurrentDay()));
+            if (lateComparison != 0) {
+                return lateComparison;
+            }
+            return itemOf(first).getCode().compareTo(itemOf(second).getCode());
+        });
+        for (Loan loan : loans) {
+            LibraryItem item = itemOf(loan);
+            System.out.println(item.getCode() + "|" + loan.getBorrower().getCode() + "|" + loan.getDaysLate(libraryService.getCurrentDay()) + "|" + loan.calculateFine(libraryService.getCurrentDay()));
+        }
+        if (loans.isEmpty()) {
+            System.out.println("NONE");
+        }
     }
 
     private void printInventory() {
@@ -84,4 +128,7 @@ public class CommandProcessor {
         }
     }
 
+    private LibraryItem itemOf(Loan loan) {
+        return (LibraryItem) loan.getItem();
+    }
 }
